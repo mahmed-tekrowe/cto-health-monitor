@@ -23,6 +23,10 @@ function Prose({ text }) {
 }
 
 function renderInline(text) {
+  // Normalize model formatting drift: "### Header" → bold, "* item" → "- item"
+  text = text
+    .replace(/^#{1,6}\s+(.+)$/gm, '**$1**')
+    .replace(/^\*\s{1,3}/gm, '- ')
   // minimal markdown: **bold** and `code`; everything else literal text
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
   return parts.map((part, i) => {
