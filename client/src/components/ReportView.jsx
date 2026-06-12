@@ -130,7 +130,7 @@ export default function ReportView() {
         {meta?.analysis_depth && <span className={`badge depth-${meta.analysis_depth}`}>depth: {meta.analysis_depth}</span>}
       </header>
 
-      {(meta?.truncated || report?.truncated) && (
+      {Boolean(meta?.truncated || report?.truncated) && (
         <div className="notice-bar">
           Partial coverage: {report?.total_commits
             ? `analyzed ${report.commit_count} of ${report.total_commits} commits (newest first)`
