@@ -1,6 +1,9 @@
-# CTO Health Monitor
+# Cadence
 
-AI-powered git activity reports for a CTO supervising multiple projects. Register
+**Know your team's rhythm.**
+
+Cadence turns raw git history into interpreted health reports for a CTO supervising
+multiple projects. Register
 repos once (tokens encrypted at rest), then generate interpreted health reports —
 what the team worked on, risk signals, and the one thing to look into next —
 streamed live as the AI writes them.
@@ -28,8 +31,8 @@ when commit messages are too vague to trust. Powered by Google Gemini —
 ## 1.2 Install (one time)
 
 ```sh
-git clone https://github.com/mahmed-tekrowe/cto-health-monitor
-cd cto-health-monitor
+git clone https://github.com/mahmed-tekrowe/cadence
+cd cadence
 npm install          # installs server + client dependencies in one go
 cp .env.example .env
 ```

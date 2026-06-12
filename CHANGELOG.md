@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.1.0.0 — 2026-06-12
+
+**Rebrand: CTO Health Monitor → Cadence.** Same product, proper identity —
+the GitHub repo is now github.com/mahmed-tekrowe/cadence (old links redirect).
+
+### New: "Clay" design system
+- Warm dark-first UI (espresso + terracotta, Notion/Stripe-soft), with a light
+  theme and a toggle — first visit follows your OS, your choice persists
+- Dashboard reports as status-dot rows; friendlier microcopy throughout
+- Repos table: horizontal scroll at tablet widths, stacked cards on phones,
+  clone errors visible inline (not tooltip-only)
+- Accessibility: WCAG 4.5:1 contrast verified in both themes, visible focus
+  rings, 44px targets, reduced-motion support, themed native form controls
+- Typography self-hosted (Sora / Manrope / IBM Plex Mono) — no CDN calls
+
 ## v1.0.0.1 — 2026-06-12
 
 - Partial reports survive failures: if generation fails mid-stream (e.g. a Gemini
