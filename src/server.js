@@ -53,7 +53,7 @@ export function createApp() {
   } else {
     app.get('/', (req, res) => {
       res.status(200).send(
-        `<pre>CTO Health Monitor API is running.\n\n` +
+        `<pre>Cadence API is running.\n\n` +
         `In development, open the app at ${VITE_URL}\n` +
         `For production, build the client first: npm run build, then restart.</pre>`
       )

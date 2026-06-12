@@ -1,7 +1,7 @@
 {
-  "name": "cto-health-monitor",
+  "name": "cadence",
   "version": "1.0.0",
-  "description": "CTO Project Health Monitor — AI-powered git activity reports",
+  "description": "Cadence — AI git activity reports. Know your team's rhythm.",
   "type": "module",
   "main": "src/server.js",
   "engines": {

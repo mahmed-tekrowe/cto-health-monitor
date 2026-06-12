@@ -83,6 +83,7 @@ export default function ReportForm() {
   return (
     <section className="card">
       <h2>Generate a report</h2>
+      <p className="card-sub">Pick a repo and a window — the AI reads the commits and tells you what matters.</p>
       <form onSubmit={submit} className="report-form">
         <label>
           Repository

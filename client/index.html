@@ -1,9 +1,26 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CTO Health Monitor</title>
+    <meta name="description" content="Cadence — AI git activity reports. Know your team's rhythm." />
+    <meta name="theme-color" content="#211b18" />
+    <title>Cadence</title>
+    <script>
+      // Pre-paint theme resolution: stored choice wins; otherwise system
+      // preference; otherwise dark. Runs before CSS paints — no theme flash.
+      (function () {
+        try {
+          var stored = localStorage.getItem('cadence-theme')
+          var theme = stored === 'light' || stored === 'dark'
+            ? stored
+            : (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+          document.documentElement.dataset.theme = theme
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.content = theme === 'light' ? '#faf6f1' : '#211b18'
+        } catch (e) { /* default dark from the html attribute */ }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
