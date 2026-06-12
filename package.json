@@ -10,6 +10,14 @@
   "workspaces": [
     "client"
   ],
+  "nodemonConfig": {
+    "watch": [
+      "src"
+    ],
+    "ignore": [
+      "src/**/*.test.js"
+    ]
+  },
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"nodemon src/server.js\" \"npm run dev --workspace=client\"",
     "start": "node src/server.js",
