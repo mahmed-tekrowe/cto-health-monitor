@@ -21,8 +21,8 @@ export function validateEnv() {
   if (!process.env.APP_SECRET || process.env.APP_SECRET.trim().length < 32) {
     problems.push('APP_SECRET is missing or shorter than 32 characters (it encrypts repo tokens at rest). Fix: openssl rand -hex 32, paste into .env')
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
-    problems.push('ANTHROPIC_API_KEY is missing (it powers report generation). Fix: create a key at https://console.anthropic.com/settings/keys and paste into .env')
+  if (!process.env.GEMINI_API_KEY) {
+    problems.push('GEMINI_API_KEY is missing (it powers report generation). Fix: create a free key at https://aistudio.google.com/apikey and paste into .env')
   }
   return problems
 }

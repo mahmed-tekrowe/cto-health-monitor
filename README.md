@@ -17,7 +17,7 @@ when commit messages are too vague to trust.
 - **Node.js ≥ 20** (see `.nvmrc`; `nvm use` picks it up). `better-sqlite3` is a
   native module — macOS needs Xcode Command Line Tools, Linux needs `build-essential` + `python3`.
 - **git** on your PATH (the analyzer shells out to it).
-- An **Anthropic API key** — create one at <https://console.anthropic.com/settings/keys>.
+- A **Gemini API key** — create a free one (no card needed) at <https://aistudio.google.com/apikey>.
 
 ## Install
 
@@ -26,7 +26,7 @@ git clone <this-repo> && cd ai-dev-framework
 npm install            # workspaces: installs server + client deps in one go
 cp .env.example .env
 openssl rand -hex 32   # paste the output as APP_SECRET in .env
-# paste your Anthropic key as ANTHROPIC_API_KEY in .env
+# paste your free Gemini key as GEMINI_API_KEY in .env
 npm run dev
 ```
 
@@ -72,7 +72,8 @@ Everything lives in `.env` — see [.env.example](.env.example) for per-variable
 Highlights:
 
 - `PORT` — API port; the Vite dev proxy follows it automatically.
-- `ANTHROPIC_MODEL` — defaults to `claude-sonnet-4-6`; set any current Claude model id.
+- `GEMINI_MODEL` — defaults to `gemini-2.5-flash` (free tier, ~1,500 requests/day).
+  When you move to paid, set `gemini-2.5-pro` (or any current Gemini model id) — no code change.
 - `DB_PATH` / `DATA_DIR` — relative paths resolve against the project root, not your
   shell's cwd. The startup log prints the resolved absolute paths.
 - `ALLOWED_BASE_PATH` — local-provider repos must live under this directory
@@ -102,7 +103,8 @@ next use; edit each repo and paste the token again. Nothing else is lost.
 | Clone failed: Authentication failed | Check the token type + scope table above; edit the repo's token — the clone retries automatically |
 | "No commits in range" | Widen the range — the default branch may be quiet, or activity is on another branch (set the repo's default branch) |
 | Reports look like they miss evening commits | They don't — presets use *your* timezone; check the resolved range shown under the date picker |
-| Generation fails with a key error | The startup log and the report error both link the fix (console.anthropic.com) |
+| Generation fails with a key error | The startup log and the report error both link the fix (aistudio.google.com/apikey) |
+| Generation fails with a quota/429 error | Free-tier daily quota hit — wait, or enable billing in AI Studio for higher limits |
 
 ## Tests
 

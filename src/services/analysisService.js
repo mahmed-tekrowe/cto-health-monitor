@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk'
+import { GoogleGenAI, ApiError } from '@google/genai'
 import { getRepoWithToken } from './repoService.js'
 import { decrypt } from './cryptoService.js'
 import { finishReport, failReport } from './reportService.js'
@@ -11,20 +11,24 @@ import {
 import { getDb } from '../db.js'
 import * as registry from './streamRegistry.js'
 
-const DEFAULT_MODEL = 'claude-sonnet-4-6'
+// gemini-2.5-flash has a free tier (~1,500 req/day); upgrading to a paid
+// model later is just GEMINI_MODEL=gemini-2.5-pro in .env — no code change.
+const DEFAULT_MODEL = 'gemini-2.5-flash'
 const MAX_TOKENS = 8000
 
 let client
 function getClient() {
-  // Explicit timeout: the SDK default is 600s — a hung upstream would pin the
-  // report at 'pending' (and the UI with it) for 10 minutes. Fail fast into
-  // the mapped error path instead; the user gets a Retry button.
-  client ??= new Anthropic({ timeout: 90_000, maxRetries: 1 })
+  // Explicit timeout so a hung upstream fails fast into the mapped error
+  // path (Retry button) instead of pinning the report at 'pending'.
+  client ??= new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    httpOptions: { timeout: 90_000 },
+  })
   return client
 }
 
 function model() {
-  return process.env.ANTHROPIC_MODEL || DEFAULT_MODEL
+  return process.env.GEMINI_MODEL || DEFAULT_MODEL
 }
 
 // The report is streamed as readable prose (what the CTO watches live),
@@ -112,23 +116,23 @@ function mapAnalysisError(err, repo) {
   if (/could not read|unable to access|Authentication failed/i.test(text)) {
     return `Fetch failed — the token may be expired/under-scoped, or the network is down. Fix: edit the repo and update its token (see the README scope table).`
   }
-  if (err instanceof Anthropic.APIConnectionError) {
-    return 'Could not reach the Anthropic API — check your network connection and retry'
+  if (err instanceof ApiError) {
+    if (err.status === 400 && /api key not valid|API_KEY_INVALID/i.test(text)) {
+      return 'Gemini API key not valid — create one at aistudio.google.com/apikey and update GEMINI_API_KEY in .env'
+    }
+    if (err.status === 401 || err.status === 403) {
+      return 'Gemini API key rejected — regenerate it at aistudio.google.com/apikey and update GEMINI_API_KEY in .env'
+    }
+    if (err.status === 404) {
+      return `Model '${model()}' not recognized — check GEMINI_MODEL in .env (default: ${DEFAULT_MODEL})`
+    }
+    if (err.status === 429) {
+      return `Gemini rate limit or free-tier quota hit for '${model()}' — wait a minute and retry, or enable billing at aistudio.google.com for higher limits`
+    }
+    return `Analysis service error (${err.status}) — retry; if it persists check status.cloud.google.com`
   }
-  if (err instanceof Anthropic.AuthenticationError) {
-    return 'Anthropic API key invalid — regenerate it at console.anthropic.com and update ANTHROPIC_API_KEY in .env'
-  }
-  if (err instanceof Anthropic.NotFoundError) {
-    return `Model '${model()}' not recognized — check ANTHROPIC_MODEL in .env`
-  }
-  if (err instanceof Anthropic.BadRequestError && /credit/i.test(err.message)) {
-    return 'Anthropic account has insufficient credits — add billing at console.anthropic.com'
-  }
-  if (err instanceof Anthropic.RateLimitError) {
-    return 'Anthropic rate limit hit — wait a minute and retry'
-  }
-  if (err instanceof Anthropic.APIError) {
-    return `Analysis service error (${err.status}) — retry; if it persists check status.anthropic.com`
+  if (/fetch failed|network|ECONNREFUSED|ETIMEDOUT|timeout/i.test(text)) {
+    return 'Could not reach the Gemini API — check your network connection and retry'
   }
   return redactSecrets(err)
 }
@@ -180,30 +184,38 @@ export async function runAnalysis(reportId, repoId, fromDate, toDate) {
         diffTruncated = result.truncated
       }
 
-      // Step 5 — Claude, streaming prose
+      // Step 5 — Gemini, streaming prose
       registry.publishProgress(reportId, 'generating')
       const anyTruncation = truncated || diffTruncated
-      const stream = getClient().messages.stream({
+      const stream = await getClient().models.generateContentStream({
         model: model(),
-        max_tokens: MAX_TOKENS,
-        system: SYSTEM_PROMPT,
-        messages: [{
+        contents: [{
           role: 'user',
-          content: buildUserPrompt({
-            repo, fromDate, toDate, commits, totalCommits, truncated,
-            contributors, depth, diffText, diffTruncated, churnFiles, testRatio,
-          }),
+          parts: [{
+            text: buildUserPrompt({
+              repo, fromDate, toDate, commits, totalCommits, truncated,
+              contributors, depth, diffText, diffTruncated, churnFiles, testRatio,
+            }),
+          }],
         }],
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          maxOutputTokens: MAX_TOKENS,
+        },
       })
 
-      stream.on('text', (delta) => registry.publishChunk(reportId, delta))
-      const finalMessage = await stream.finalMessage()
-      const fullText = finalMessage.content
-        .filter(b => b.type === 'text')
-        .map(b => b.text)
-        .join('')
+      let fullText = ''
+      let finishReason = null
+      for await (const chunk of stream) {
+        const delta = chunk.text
+        if (delta) {
+          fullText += delta
+          registry.publishChunk(reportId, delta)
+        }
+        finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason
+      }
 
-      const hitMaxTokens = finalMessage.stop_reason === 'max_tokens'
+      const hitMaxTokens = finishReason === 'MAX_TOKENS'
       const structured = hitMaxTokens ? null : extractTrailingJson(fullText)
       const prose = structured ? stripTrailingJson(fullText) : fullText
 

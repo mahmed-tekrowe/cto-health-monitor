@@ -13,8 +13,7 @@ beforeAll(async () => {
   process.env.ALLOWED_BASE_PATH = tmpDir
   process.env.DATA_DIR = path.join(tmpDir, 'data')
   // never let a real key from the shell leak into tests
-  process.env.ANTHROPIC_API_KEY = 'test-key-not-real'
-  process.env.ANTHROPIC_BASE_URL = 'http://127.0.0.1:1'
+  process.env.GEMINI_API_KEY = 'test-key-not-real'
 
   fixtureRepo = path.join(tmpDir, 'fixture-repo')
   fs.mkdirSync(fixtureRepo)
