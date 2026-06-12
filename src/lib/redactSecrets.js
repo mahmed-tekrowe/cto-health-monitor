@@ -12,8 +12,10 @@ const PATTERNS = [
   // GitLab tokens
   /\bglpat-[A-Za-z0-9_-]{15,}\b/g,
   // Bitbucket app passwords are unprefixed; userinfo rule above covers their use.
-  // Anthropic keys, in case an SDK error ever echoes one
+  // LLM API keys, in case an SDK error ever echoes one
   /\bsk-ant-[A-Za-z0-9_-]{10,}\b/g,
+  // Google API keys (Gemini / AI Studio)
+  /\bAIza[0-9A-Za-z_-]{30,}\b/g,
 ]
 
 export function redactSecrets(input) {

@@ -18,10 +18,11 @@ describe('redactSecrets', () => {
     expect(out).not.toContain('github_pat_11AAAAAAA0aaaaaaaaaaaaaaa')
   })
 
-  it('strips GitLab tokens and Anthropic keys', () => {
-    const out = redactSecrets('glpat-aaaaaaaaaaaaaaaaaaaa sk-ant-api03-xxxxxxxxxxxx')
+  it('strips GitLab tokens and LLM API keys', () => {
+    const out = redactSecrets('glpat-aaaaaaaaaaaaaaaaaaaa sk-ant-api03-xxxxxxxxxxxx AIzaSyA1234567890abcdefghijklmnopqrstu')
     expect(out).not.toContain('glpat-aaaaaaaaaaaaaaaaaaaa')
     expect(out).not.toContain('sk-ant-api03-xxxxxxxxxxxx')
+    expect(out).not.toContain('AIzaSyA1234567890abcdefghijklmnopqrstu')
   })
 
   it('handles Error objects and null', () => {
