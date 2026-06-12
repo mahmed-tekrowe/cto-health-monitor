@@ -132,6 +132,9 @@ function mapAnalysisError(err, repo) {
     if (err.status === 429) {
       return `Gemini rate limit or free-tier quota hit for '${model()}' — wait a minute and retry, or enable billing at aistudio.google.com for higher limits`
     }
+    if (err.status === 503) {
+      return `Gemini is temporarily overloaded (503) — common on the free tier at peak times. It was retried 3 times; hit Retry in a minute, or set GEMINI_MODEL to a less busy model (e.g. gemini-2.5-flash-lite)`
+    }
     return `Analysis service error (${err.status}) — retry; if it persists check status.cloud.google.com`
   }
   if (/fetch failed|network|ECONNREFUSED|ETIMEDOUT|timeout/i.test(text)) {
@@ -190,7 +193,7 @@ export async function runAnalysis(reportId, repoId, fromDate, toDate) {
       // Step 5 — Gemini, streaming prose
       registry.publishProgress(reportId, 'generating')
       const anyTruncation = truncated || diffTruncated
-      const stream = await getClient().models.generateContentStream({
+      const requestStream = () => getClient().models.generateContentStream({
         model: model(),
         contents: [{
           role: 'user',
@@ -209,13 +212,31 @@ export async function runAnalysis(reportId, repoId, fromDate, toDate) {
 
       let fullText = ''
       let finishReason = null
-      for await (const chunk of stream) {
-        const delta = chunk.text
-        if (delta) {
-          fullText += delta
-          registry.publishChunk(reportId, delta)
+      // The SDK does not auto-retry; free-tier Gemini throws transient 503
+      // "model overloaded" regularly. Retry with backoff — but ONLY while
+      // nothing has streamed yet, so a mid-stream failure never duplicates prose.
+      const MAX_ATTEMPTS = 3
+      for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+        try {
+          const stream = await requestStream()
+          for await (const chunk of stream) {
+            const delta = chunk.text
+            if (delta) {
+              fullText += delta
+              registry.publishChunk(reportId, delta)
+            }
+            finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason
+          }
+          break
+        } catch (err) {
+          const transient = err instanceof ApiError && (err.status === 503 || err.status === 429)
+          if (transient && fullText === '' && attempt < MAX_ATTEMPTS) {
+            registry.publishProgress(reportId, 'generating', `Gemini is busy — retrying (${attempt} of ${MAX_ATTEMPTS - 1})`)
+            await new Promise(r => setTimeout(r, attempt * 2500))
+            continue
+          }
+          throw err
         }
-        finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason
       }
 
       const hitMaxTokens = finishReason === 'MAX_TOKENS'
