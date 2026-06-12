@@ -67,7 +67,12 @@ export default function ReportView() {
       setMeta(JSON.parse(e.data))
       setStatus('done')
       es.close()
-      api.getReport(id).then(setReport).catch(() => {})
+      // Swap the raw stream text (which ends with the fenced JSON block) for
+      // the server's cleaned prose once the persisted report is available.
+      api.getReport(id).then(r => {
+        setReport(r)
+        if (r.summary) setText(r.summary)
+      }).catch(() => {})
     })
     es.addEventListener('error', (e) => {
       // SSE custom error event carries data; transport errors do not
