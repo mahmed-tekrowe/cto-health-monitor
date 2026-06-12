@@ -171,7 +171,7 @@ export default function ReportView() {
       {status === 'error' ? (
         <div className="error-state">
           <p>{error}</p>
-          <button className="button" onClick={retry}>Retry (new report)</button>
+          {report && <button className="button" onClick={retry}>Retry (new report)</button>}
         </div>
       ) : (
         text && <Prose text={text} />
