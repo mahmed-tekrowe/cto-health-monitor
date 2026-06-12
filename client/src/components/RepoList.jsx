@@ -62,6 +62,7 @@ export default function RepoList() {
       )}
 
       {repos.length > 0 && (
+        <div className="table-scroll">
         <table className="data-table">
           <thead>
             <tr><th>Title</th><th>Provider</th><th>Status</th><th>Reports</th><th>Last report</th><th>Last fetch</th><th></th></tr>
@@ -73,20 +74,24 @@ export default function RepoList() {
                   <strong>{repo.title}</strong>
                   {repo.description && <div className="muted">{repo.description}</div>}
                 </td>
-                <td>{repo.provider}</td>
-                <td>
+                <td data-label="Provider">{repo.provider}</td>
+                <td data-label="Status">
                   {repo.clone_status === 'ready' && <span className="badge ok">ready</span>}
                   {repo.clone_status === 'cloning' && <span className="badge pending">cloning…</span>}
                   {repo.clone_status === 'error' && (
-                    <span className="badge error" title={repo.clone_error}>
-                      clone failed — <button className="link-button" onClick={() => navigate(`/repos/${repo.id}/edit`)}>edit token</button>
-                    </span>
+                    <>
+                      <span className="badge error">
+                        clone failed — <button className="link-button" onClick={() => navigate(`/repos/${repo.id}/edit`)}>edit token</button>
+                      </span>
+                      {/* visible (not tooltip-only): touch devices have no hover */}
+                      <div className="muted clone-error-detail">{repo.clone_error?.slice(0, 120)}</div>
+                    </>
                   )}
                   {' '}{tokenChip(repo)}
                 </td>
-                <td>{repo.report_count}</td>
-                <td className="muted">{repo.last_report_at ? new Date(repo.last_report_at + 'Z').toLocaleDateString() : '—'}</td>
-                <td className="muted">{repo.last_fetched_at ? new Date(repo.last_fetched_at + 'Z').toLocaleString() : '—'}</td>
+                <td data-label="Reports">{repo.report_count}</td>
+                <td data-label="Last report" className="muted">{repo.last_report_at ? new Date(repo.last_report_at + 'Z').toLocaleDateString() : '—'}</td>
+                <td data-label="Last fetch" className="muted">{repo.last_fetched_at ? new Date(repo.last_fetched_at + 'Z').toLocaleString() : '—'}</td>
                 <td className="row-actions">
                   <Link to={`/repos/${repo.id}/edit`}>Edit</Link>
                   <button className="link-button danger" onClick={() => remove(repo)}>Delete</button>
@@ -95,6 +100,7 @@ export default function RepoList() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       {repos.some(r => r.clone_status === 'error') && (

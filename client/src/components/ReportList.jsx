@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { Card, Badge, StatusDot, EmptyState, SkeletonRows } from './ui.jsx'
 
 const PAGE = 20
+
+const STATUS_KIND = { done: 'ok', pending: 'pending', error: 'error' }
 
 export default function ReportList() {
   const [reports, setReports] = useState(null)
@@ -28,50 +31,49 @@ export default function ReportList() {
     if (rows.length < PAGE) setExhausted(true)
   }
 
+  function rowSub(r) {
+    const range = `${r.from_date?.slice(0, 10)} → ${r.to_date?.slice(0, 10)}`
+    if (r.status === 'error') return `${range} · ${r.error?.slice(0, 70) || 'failed'}`
+    if (r.activity_theme) return `${range} · ${r.activity_theme}${r.truncated ? ' · partial' : ''}`
+    return range
+  }
+
   return (
-    <section className="card">
+    <Card>
       <div className="list-header">
-        <h2>Reports</h2>
+        <h2>Recent reports</h2>
         <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filter by repo">
           <option value="">All repos</option>
           {repos.map(r => <option key={r.id} value={r.id}>{r.title}</option>)}
         </select>
       </div>
 
-      {reports === null && <><div className="skeleton-row" /><div className="skeleton-row" /><div className="skeleton-row" /></>}
+      {reports === null && <SkeletonRows count={3} />}
 
       {reports?.length === 0 && (
-        <p className="empty-state">Reports you generate will appear here.</p>
+        <EmptyState><p>Reports you generate will appear here.</p></EmptyState>
       )}
 
       {reports?.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr><th>Repo</th><th>Range</th><th>Status</th><th>Theme</th><th>Generated</th></tr>
-          </thead>
-          <tbody>
-            {reports.map(r => (
-              <tr key={r.id}>
-                <td><Link to={`/reports/${r.id}`}>{r.repo_title}</Link></td>
-                <td className="muted">{r.from_date?.slice(0, 10)} → {r.to_date?.slice(0, 10)}</td>
-                <td>
-                  {r.status === 'done' && <span className="badge ok">done{r.truncated ? ' (partial)' : ''}</span>}
-                  {r.status === 'pending' && <span className="badge pending">generating…</span>}
-                  {r.status === 'error' && (
-                    <span className="badge error" title={r.error}>failed — {r.error?.slice(0, 60)}</span>
-                  )}
-                </td>
-                <td>{r.activity_theme || '—'}</td>
-                <td className="muted">{new Date(r.created_at + 'Z').toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="row-list">
+          {reports.map(r => (
+            <li className="row-item" key={r.id}>
+              <StatusDot kind={STATUS_KIND[r.status] || 'pending'} />
+              <div className="row-main">
+                <div className="row-title"><Link to={`/reports/${r.id}`}>{r.repo_title}</Link></div>
+                <div className="row-sub" title={r.status === 'error' ? r.error : undefined}>{rowSub(r)}</div>
+              </div>
+              <Badge kind={STATUS_KIND[r.status] || 'pending'}>
+                {r.status === 'pending' ? 'generating…' : r.status === 'error' ? 'failed' : `done${r.truncated ? ' (partial)' : ''}`}
+              </Badge>
+            </li>
+          ))}
+        </ul>
       )}
 
       {reports?.length > 0 && !exhausted && (
-        <button className="button" onClick={loadMore}>Load more</button>
+        <button className="button" onClick={loadMore} style={{ marginTop: 16 }}>Load more</button>
       )}
-    </section>
+    </Card>
   )
 }
