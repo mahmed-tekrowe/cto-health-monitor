@@ -16,7 +16,10 @@ const MAX_TOKENS = 8000
 
 let client
 function getClient() {
-  client ??= new Anthropic()
+  // Explicit timeout: the SDK default is 600s — a hung upstream would pin the
+  // report at 'pending' (and the UI with it) for 10 minutes. Fail fast into
+  // the mapped error path instead; the user gets a Retry button.
+  client ??= new Anthropic({ timeout: 90_000, maxRetries: 1 })
   return client
 }
 
@@ -148,7 +151,7 @@ export async function runAnalysis(reportId, repoId, fromDate, toDate) {
       }
 
       // Step 2 — gather commits + stats from the same truncated set
-      registry.publishProgress(reportId, 'analyzing', 'Reading commit history')
+      registry.publishProgress(reportId, 'analyzing')
       const { commits, totalCommits, truncated } = await getCommitsWithStats(
         repo.local_path, repo.default_branch, fromDate, toDate
       )
@@ -178,7 +181,7 @@ export async function runAnalysis(reportId, repoId, fromDate, toDate) {
       }
 
       // Step 5 — Claude, streaming prose
-      registry.publishProgress(reportId, 'generating', 'Writing the report')
+      registry.publishProgress(reportId, 'generating')
       const anyTruncation = truncated || diffTruncated
       const stream = getClient().messages.stream({
         model: model(),
