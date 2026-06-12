@@ -3,10 +3,9 @@
 **Know your team's rhythm.**
 
 Cadence turns raw git history into interpreted health reports for a CTO supervising
-multiple projects. Register
-repos once (tokens encrypted at rest), then generate interpreted health reports —
-what the team worked on, risk signals, and the one thing to look into next —
-streamed live as the AI writes them.
+multiple projects. Register repos once (tokens encrypted at rest), then generate
+reports on demand — what the team worked on, risk signals, and the one thing to
+look into next — streamed live as the AI writes them.
 
 Layered analysis keeps it fast and cheap: commit messages first; code diffs only
 when commit messages are too vague to trust. Powered by Google Gemini —
