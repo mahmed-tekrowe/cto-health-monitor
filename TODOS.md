@@ -34,11 +34,20 @@ enough context to pick up cold.
 Gate outcomes (2026-06-11): trend-vs-baseline → DEFERRED (D3:A); provider REST API →
 DEFERRED (D2:A). Both confirmed by user at the /autoplan final gate.
 
+## From /qa (2026-06-12, deferred)
+- [ ] **Friendlier copy for restart-interrupted generation errors.** A server restart
+  mid-generation persists the raw abort text ("terminated") as the report error
+  (analysisService catch fallback). Wrap unknown errors: "Analysis was interrupted —
+  retry to generate a fresh report." Effort: S.
+- [ ] **React component test infra** (jsdom + @testing-library/react) so client
+  regressions like the falsy-zero leak (ISSUE-005) and done-view swap (ISSUE-004)
+  get pinned by tests. Pairs with the eval-harness TODO. Effort: S/M.
+
 ## P3 — when needed
 - [ ] **GitHub App / OAuth flow** — removes manual PAT management and expiry class entirely.
 - [ ] **SSH key auth** for repos unreachable over HTTPS.
 - [ ] **Report deletion + retention policy** (DELETE /api/reports/:id).
 - [ ] **Shareable report URLs / export** (PDF or markdown) for forwarding to the team.
-- [ ] **Mobile/responsive layouts** — v1 is intentionally desktop-first.
+- [ ] **Mobile/responsive layouts** — v1 is intentionally desktop-first. (/qa 2026-06-12: report table last column clips at 375px — fold into this work.)
 - [ ] **Docker packaging** for non-Node users.
 - [ ] **Auth middleware** if the tool ever leaves localhost.
