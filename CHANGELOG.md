@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0.1 — 2026-06-12
+
+- Partial reports survive failures: if generation fails mid-stream (e.g. a Gemini
+  free-tier 503), whatever already streamed stays on screen with the error shown
+  above it — and is persisted, so refreshing or revisiting the report shows the
+  partial prose instead of losing it.
+
 ## v1.0.0.0 — 2026-06-12
 
 First public release of **CTO Health Monitor** — AI-powered git activity reports

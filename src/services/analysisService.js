@@ -147,6 +147,7 @@ function mapAnalysisError(err, repo) {
 // surfaces as an SSE error event + report status='error', never a sync 4xx/5xx.
 export async function runAnalysis(reportId, repoId, fromDate, toDate) {
   const startedAt = Date.now()
+  let partialText = '' // hoisted so a mid-stream failure can persist what streamed
   try {
     await withRepoLock(repoId, async () => {
       const repo = getRepoWithToken(repoId)
@@ -223,6 +224,7 @@ export async function runAnalysis(reportId, repoId, fromDate, toDate) {
             const delta = chunk.text
             if (delta) {
               fullText += delta
+              partialText = fullText
               registry.publishChunk(reportId, delta)
             }
             finishReason = chunk.candidates?.[0]?.finishReason ?? finishReason
@@ -266,7 +268,9 @@ export async function runAnalysis(reportId, repoId, fromDate, toDate) {
     })
   } catch (err) {
     const message = err instanceof NoCommitsError ? err.message : mapAnalysisError(err, getRepoWithToken(repoId))
-    failReport(reportId, message)
+    // Persist whatever streamed before the failure — a refresh or later visit
+    // shows the partial report instead of losing it.
+    failReport(reportId, message, partialText || null)
     registry.errorStream(reportId, message)
     console.warn(`[report] ${reportId} failed after ${((Date.now() - startedAt) / 1000).toFixed(1)}s: ${redactSecrets(err).split('\n')[0]}`)
   }

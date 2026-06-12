@@ -172,14 +172,14 @@ export default function ReportView() {
         </ol>
       )}
 
-      {status === 'error' ? (
+      {status === 'error' && (
         <div className="error-state">
           <p>{error}</p>
           {report && <button className="button" onClick={retry}>Retry (new report)</button>}
+          {text && <p className="muted">The partial report below is what streamed before the failure.</p>}
         </div>
-      ) : (
-        text && <Prose text={text} />
       )}
+      {text && <Prose text={text} />}
 
       {status === 'streaming' && currentStep?.step === 'generating' && <span className="cursor-blink">▋</span>}
 

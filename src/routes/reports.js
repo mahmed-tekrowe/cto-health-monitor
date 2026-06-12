@@ -64,6 +64,8 @@ router.get('/stream/:id', (req, res) => {
       partial: false,
     })
   } else {
+    // Replay any partial prose that was persisted before the failure.
+    registry._sse(res, 'snapshot', { progress: [], text: report.summary || '' })
     registry._sse(res, 'error', { message: report.error || 'Generation was interrupted' })
   }
   res.end()

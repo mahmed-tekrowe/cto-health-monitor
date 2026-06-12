@@ -210,6 +210,21 @@ describe('report generation contract', () => {
   it('404s stream for unknown report', async () => {
     expect((await request(app).get('/api/reports/stream/rpt_nope')).status).toBe(404)
   })
+
+  it('replays persisted partial prose before the error event (mid-stream failure)', async () => {
+    db.getDb().prepare(`
+      INSERT INTO reports (id, repo_id, from_date, to_date, status, error, summary)
+      VALUES ('rpt_partial', ?, '2026-01-01', '2026-01-02', 'error',
+              'Gemini is temporarily overloaded (503)', 'The team focused on auth and')
+    `).run(repoId)
+    const stream = await request(app).get('/api/reports/stream/rpt_partial')
+    const snapshotIdx = stream.text.indexOf('event: snapshot')
+    const errorIdx = stream.text.indexOf('event: error')
+    expect(snapshotIdx).toBeGreaterThanOrEqual(0)
+    expect(errorIdx).toBeGreaterThan(snapshotIdx)
+    expect(stream.text).toContain('The team focused on auth and')
+    expect(stream.text).toContain('overloaded (503)')
+  })
 })
 
 describe('host-header guard (DNS rebinding)', () => {
