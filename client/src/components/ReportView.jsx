@@ -48,6 +48,21 @@ export default function ReportView() {
     setProgress([]); setText(''); setStatus('connecting'); setMeta(null); setError(null); setReport(null)
     retriedRef.current = false
 
+    // Resolve the report row first: a 404 (deleted/unknown id) must show
+    // "not found" instead of a blank card, and a hit gives the header its
+    // title while the stream is still running.
+    let cancelled = false
+    api.getReport(id)
+      .then(r => { if (!cancelled) setReport(r) })
+      .catch(err => {
+        if (cancelled) return
+        if (err.status === 404) {
+          setError('Report not found — it may have been deleted.')
+          setStatus('error')
+          es.close()
+        }
+      })
+
     const es = new EventSource(`/api/reports/stream/${id}`)
     sourceRef.current = es
 
@@ -106,7 +121,7 @@ export default function ReportView() {
       }, 2000)
     }
 
-    return () => { es.close() }
+    return () => { cancelled = true; es.close() }
   }, [id])
 
   // Retry creates a NEW report id — there is no regenerate endpoint.
